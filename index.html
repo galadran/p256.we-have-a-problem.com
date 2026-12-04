@@ -112,12 +112,12 @@
 <table>
   <thead><tr><th>Software</th><th>What to do</th></tr></thead>
   <tbody>
-    <tr><td>OpenSSL</td><td>Upgrade to 3.5 or later, where <code>X25519MLKEM768</code> is <a href="https://docs.openssl.org/3.5/man3/SSL_CONF_cmd/">first in the default group list</a>.</td></tr>
-    <tr><td>nginx</td><td>Build against OpenSSL 3.5 or later and leave <code>ssl_ecdh_curve</code> unset, or set <code>ssl_ecdh_curve X25519MLKEM768:secp384r1:X25519;</code></td></tr>
     <tr><td>Apache httpd</td><td>Build against OpenSSL 3.5 or later. If you set groups, use <code>SSLOpenSSLConfCmd Groups X25519MLKEM768:secp384r1:X25519</code></td></tr>
-    <tr><td>HAProxy</td><td>Build against OpenSSL 3.5 or later. If you set curves, use <code>ssl-default-bind-curves X25519MLKEM768:secp384r1:X25519</code> and check for <code>curves</code> on individual <code>bind</code> lines.</td></tr>
     <tr><td>Caddy</td><td>Upgrade to 2.10 or later, where it is on by default. If you set <code>curves</code>, include <code>x25519mlkem768</code>.</td></tr>
     <tr><td>Go</td><td>Build with Go 1.24 or later and a <code>go</code> line of at least 1.24 in <code>go.mod</code>. It is on by default when <code>CurvePreferences</code> is unset.</td></tr>
+    <tr><td>HAProxy</td><td>Build against OpenSSL 3.5 or later. If you set curves, use <code>ssl-default-bind-curves X25519MLKEM768:secp384r1:X25519</code> and check for <code>curves</code> on individual <code>bind</code> lines.</td></tr>
+    <tr><td>nginx</td><td>Build against OpenSSL 3.5 or later and leave <code>ssl_ecdh_curve</code> unset, or set <code>ssl_ecdh_curve X25519MLKEM768:secp384r1:X25519;</code></td></tr>
+    <tr><td>OpenSSL</td><td>Upgrade to 3.5 or later, where <code>X25519MLKEM768</code> is <a href="https://docs.openssl.org/3.5/man3/SSL_CONF_cmd/">first in the default group list</a>.</td></tr>
     <tr><td>rustls</td><td>Use a current 0.23 release with the <code>aws-lc-rs</code> provider and the default <code>prefer-post-quantum</code> feature. Dependencies that turn off default features turn it off.</td></tr>
     <tr><td>Windows Server and IIS</td><td>Install the July 2026 or later updates on Windows Server 2025. It is <a href="https://techcommunity.microsoft.com/blog/post-quantum-crypto-tech-blog/windows-tls-1-3-and-post-quantum-crypto-faq/4556389">off by default</a>: run <code>Enable-TlsEccCurve -Name "X25519_MLKEM768" -Position 0</code> or set it by Group Policy.</td></tr>
   </tbody>
@@ -130,13 +130,13 @@
 <table>
   <thead><tr><th>Provider</th><th>What to do</th></tr></thead>
   <tbody>
-    <tr><td>Cloudflare</td><td>Nothing: it is <a href="https://blog.cloudflare.com/project-quantum-leap/">on by default</a> for visitor connections.</td></tr>
+    <tr><td>Akamai</td><td>Enable TLS 1.3 on the certificate; PQC is enabled by default for <a href="https://techdocs.akamai.com/property-mgr/docs/pqc-client-to-edge">client to edge</a>; if your origin supports PQC, <a href="https://techdocs.akamai.com/property-mgr/docs/pqc-origin">enable it here</a>.</td></tr>
     <tr><td>Amazon CloudFront</td><td>Nothing: it is <a href="https://aws.amazon.com/about-aws/whats-new/2025/09/amazon-cloudfront-TLS-policy-post-quantum-support/">on in every security policy</a> since September 2025.</td></tr>
     <tr><td>AWS load balancers</td><td>Choose a <a href="https://docs.aws.amazon.com/elasticloadbalancing/latest/application/describe-ssl-policies.html">security policy with <code>PQ</code> in its name</a> on each HTTPS or TLS listener, such as <code>ELBSecurityPolicy-TLS13-1-2-Res-PQ-2025-09</code>.</td></tr>
-    <tr><td>Fastly</td><td>Nothing: it is <a href="https://www.fastly.com/blog/future-proofing-tls-encryption-against-quantum-threats">automatic for TLS 1.3</a>.</td></tr>
-    <tr><td>Akamai</td><td>Enable TLS 1.3 on the certificate and check the <a href="https://techdocs.akamai.com/property-mgr/reference/ga-pqc-client-to-edge">PQC Client to Edge</a> behavior in the property.</td></tr>
-    <tr><td>Google Cloud load balancers</td><td>Nothing, unless an SSL policy opts out: it is <a href="https://docs.cloud.google.com/load-balancing/docs/release-notes">on by default</a> since October 2026.</td></tr>
     <tr><td>Azure Front Door</td><td>Check the <a href="https://learn.microsoft.com/en-us/azure/frontdoor/tls-key-exchange-policy">TLS key exchange policy</a> of the profile.</td></tr>
+    <tr><td>Cloudflare</td><td>Nothing: it is <a href="https://blog.cloudflare.com/project-quantum-leap/">on by default</a> for visitor connections.</td></tr>
+    <tr><td>Fastly</td><td>Nothing: it is <a href="https://www.fastly.com/blog/future-proofing-tls-encryption-against-quantum-threats">automatic for TLS 1.3</a>.</td></tr>
+    <tr><td>Google Cloud load balancers</td><td>Nothing, unless an SSL policy opts out: it is <a href="https://docs.cloud.google.com/load-balancing/docs/release-notes">on by default</a> since October 2026.</td></tr>
   </tbody>
 </table>
 </details>
