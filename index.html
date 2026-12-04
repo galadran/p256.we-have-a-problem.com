@@ -130,7 +130,7 @@
 <table>
   <thead><tr><th>Provider</th><th>What to do</th></tr></thead>
   <tbody>
-    <tr><td>Akamai</td><td>Enable TLS 1.3 on the certificate and check the <a href="https://techdocs.akamai.com/property-mgr/reference/ga-pqc-client-to-edge">PQC Client to Edge</a> behavior in the property.</td></tr>
+    <tr><td>Akamai</td><td>Enable TLS 1.3 on the certificate; PQC is enabled by default for <a href="https://techdocs.akamai.com/property-mgr/docs/pqc-client-to-edge">client to edge</a>; if your origin supports PQC, <a href="https://techdocs.akamai.com/property-mgr/docs/pqc-origin">enable it here</a>.</td></tr>
     <tr><td>Amazon CloudFront</td><td>Nothing: it is <a href="https://aws.amazon.com/about-aws/whats-new/2025/09/amazon-cloudfront-TLS-policy-post-quantum-support/">on in every security policy</a> since September 2025.</td></tr>
     <tr><td>AWS load balancers</td><td>Choose a <a href="https://docs.aws.amazon.com/elasticloadbalancing/latest/application/describe-ssl-policies.html">security policy with <code>PQ</code> in its name</a> on each HTTPS or TLS listener, such as <code>ELBSecurityPolicy-TLS13-1-2-Res-PQ-2025-09</code>.</td></tr>
     <tr><td>Azure Front Door</td><td>Check the <a href="https://learn.microsoft.com/en-us/azure/frontdoor/tls-key-exchange-policy">TLS key exchange policy</a> of the profile.</td></tr>
