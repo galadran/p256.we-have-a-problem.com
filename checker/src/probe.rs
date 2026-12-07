@@ -55,7 +55,7 @@ pub enum ProbeError {
     Dns(String),
     /// The name resolves only to addresses we refuse to connect to (private, loopback, ...).
     Blocked,
-    Connect(String),
+    Connect(u16, String),
     Timeout,
     Alert(u8),
     Protocol(String),
@@ -66,7 +66,7 @@ impl std::fmt::Display for ProbeError {
         match self {
             Self::Dns(e) => write!(f, "DNS lookup failed: {e}"),
             Self::Blocked => write!(f, "the name does not resolve to a public address"),
-            Self::Connect(e) => write!(f, "could not connect on port 443: {e}"),
+            Self::Connect(port, e) => write!(f, "could not connect on port {port}: {e}"),
             Self::Timeout => write!(f, "timed out"),
             Self::Alert(a) => write!(f, "the server refused the handshake (TLS alert: {})", alert_name(*a)),
             Self::Protocol(e) => write!(f, "unexpected response: {e}"),
@@ -240,8 +240,9 @@ fn is_public_v6(ip: Ipv6Addr) -> bool {
         && s[0] != 0x2002 // 6to4, embeds an IPv4 address
 }
 
-/// Accept what a person might paste (a hostname, a URL, mixed case, a trailing dot) and return
-/// the bare ASCII hostname.
+/// Accept what a person might paste (a hostname, a URL, mixed case, a trailing dot) and return the
+/// bare ASCII hostname. If a non-standard port (anything other than 443) is specified, it will be
+/// appended to the hostname and separated with a colon `:`.
 pub fn normalize_host(input: &str) -> Result<String, String> {
     let s = input.trim();
     if s.is_empty() || s.len() > 300 {
@@ -258,7 +259,10 @@ pub fn normalize_host(input: &str) -> Result<String, String> {
             if !d.contains('.') || d.len() > 253 {
                 return Err("enter a full hostname, like example.com".into());
             }
-            Ok(d)
+            match url.port() {
+                None | Some(443) => Ok(d),
+                Some(p) => Ok(format!("{d}:{p}")),
+            }
         }
         _ => Err("enter a hostname, not an IP address".into()),
     }
@@ -545,8 +549,8 @@ pub async fn read_server_flight<R: AsyncRead + Unpin>(r: &mut R) -> Result<Obser
 pub async fn probe_addr(addr: SocketAddr, sni: &str) -> Result<Observed, ProbeError> {
     let mut stream = match timeout(CONNECT_TIMEOUT, TcpStream::connect(addr)).await {
         Ok(Ok(s)) => s,
-        Ok(Err(e)) => return Err(ProbeError::Connect(e.kind().to_string())),
-        Err(_) => return Err(ProbeError::Connect("timed out".into())),
+        Ok(Err(e)) => return Err(ProbeError::Connect(addr.port(), e.kind().to_string())),
+        Err(_) => return Err(ProbeError::Connect(addr.port(), "timed out".into())),
     };
     let hello = client_hello(sni);
     let exchange = async {
@@ -556,8 +560,8 @@ pub async fn probe_addr(addr: SocketAddr, sni: &str) -> Result<Observed, ProbeEr
     timeout(HANDSHAKE_TIMEOUT, exchange).await.unwrap_or(Err(ProbeError::Timeout))
 }
 
-async fn resolve(host: &str) -> Result<Vec<SocketAddr>, ProbeError> {
-    let addrs: Vec<SocketAddr> = match timeout(CONNECT_TIMEOUT, tokio::net::lookup_host((host, 443))).await {
+async fn resolve(host: &str, port: u16) -> Result<Vec<SocketAddr>, ProbeError> {
+    let addrs: Vec<SocketAddr> = match timeout(CONNECT_TIMEOUT, tokio::net::lookup_host((host, port))).await {
         Ok(Ok(a)) => a.collect(),
         Ok(Err(_)) => return Err(ProbeError::Dns("no such host".into())),
         Err(_) => return Err(ProbeError::Dns("timed out".into())),
@@ -574,9 +578,10 @@ async fn resolve(host: &str) -> Result<Vec<SocketAddr>, ProbeError> {
     Ok(public)
 }
 
-/// Probe `host` (already normalized) on port 443: one probe, and one retry if it fails.
+/// Probe `host` (already normalized, port 443 by default): one probe, and one retry if it fails.
 pub async fn probe_host(host: &str) -> Result<Observed, ProbeError> {
-    let addrs = resolve(host).await?;
+    let (host, port) = host.split_once(':').map(|(h, p)| (h, p.parse().expect("normalized"))).unwrap_or((host, 443));
+    let addrs = resolve(host, port).await?;
     let first = probe_addr(addrs[0], host).await;
     if first.is_ok() {
         return first;
@@ -766,7 +771,7 @@ mod tests {
     #[test]
     fn hosts_are_normalized() {
         assert_eq!(normalize_host(" Example.COM. ").unwrap(), "example.com");
-        assert_eq!(normalize_host("https://www.example.com:8443/path?q=1").unwrap(), "www.example.com");
+        assert_eq!(normalize_host("https://www.example.com:8443/path?q=1").unwrap(), "www.example.com:8443");
         assert_eq!(normalize_host("bücher.example").unwrap(), "xn--bcher-kva.example");
         for bad in ["", "localhost", "127.0.0.1", "[::1]", "2130706433", "ftp://example.com", "a b.com"] {
             assert!(normalize_host(bad).is_err(), "{bad}");
